@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Default visibility for new enrollments
+  defaultVisibility EnrollmentVisibility @default(PRIVATE)
+
+  // Relations
+  sentFriendRequests     Friendship[]   @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[]   @relation("FriendshipReceiver")
+  enrollments            Enrollment[]
+  inviteTokens           InviteToken[]
+
+  @@map("users")
+}
+
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver  User @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+  @@map("friendships")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Term {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime  @default(now())
+
+  sections    Section[]
+  enrollments Enrollment[]
+
+  @@map("terms")
+}
+
+model Course {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  title         String
+  division      String?
+  sourceUrl     String?
+  lastFetchedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sections    Section[]
+  enrollments Enrollment[]
+
+  @@map("courses")
+}
+
+model Section {
+  id          String   @id @default(cuid())
+  courseId    String
+  termId      String
+  sectionCode String
+  faculty     String?
+  meetings    Json?    // Array of {dayOfWeek, startTime, endTime, location, dateRange}
+  createdAt   DateTime @default(now())
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  term        Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+
+  @@unique([courseId, termId, sectionCode])
+  @@map("sections")
+}
+
+model Enrollment {
+  id         String               @id @default(cuid())
+  userId     String
+  courseId   String
+  termId     String
+  sectionId  String?
+  visibility EnrollmentVisibility @default(PRIVATE)
+  shareTimes Boolean              @default(false)
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  term    Term     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  section Section? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, courseId, termId])
+  @@map("enrollments")
+}
+
+enum EnrollmentVisibility {
+  PRIVATE
+  FRIENDS
+}
+
+// For tracking invite links when inviting non-registered users
+model InviteToken {
+  id           String   @id @default(cuid())
+  token        String   @unique
+  inviterEmail String
+  inviteeEmail String
+  used         Boolean  @default(false)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  inviter User @relation(fields: [inviterEmail], references: [email], onDelete: Cascade)
+
+  @@map("invite_tokens")
+}
+
+// For rate limiting course lookups
+model CourseLookupCache {
+  id            String   @id @default(cuid())
+  courseCode    String
+  termName      String
+  data          Json
+  lastFetchedAt DateTime @default(now())
+
+  @@unique([courseCode, termName])
+  @@map("course_lookup_cache")
+}
