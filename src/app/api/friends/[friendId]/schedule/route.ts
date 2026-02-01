@@ -51,26 +51,21 @@ export async function GET(
     }
 
     // Get friend's enrollments that are visible to friends
-    const enrollmentQuery: Parameters<typeof prisma.enrollment.findMany>[0] = {
+    const enrollments = await prisma.enrollment.findMany({
       where: {
         userId: friend.id,
         visibility: 'FRIENDS', // Only return enrollments shared with friends
+        ...(termId && { termId }),
       },
       include: {
         course: true,
         section: true,
         term: true,
       },
-    }
-
-    if (termId) {
-      enrollmentQuery.where!.termId = termId
-    }
-
-    const enrollments = await prisma.enrollment.findMany(enrollmentQuery)
+    })
 
     // Format the response, respecting shareTimes setting
-    const sharedSchedule: SharedEnrollment[] = enrollments.map((enrollment) => {
+    const sharedSchedule: SharedEnrollment[] = enrollments.map((enrollment: { course: { code: string; title: string }; section: { sectionCode: string; faculty: string | null; meetings: unknown } | null; shareTimes: boolean }) => {
       const result: SharedEnrollment = {
         courseCode: enrollment.course.code,
         courseTitle: enrollment.course.title,

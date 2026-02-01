@@ -133,7 +133,7 @@ model InviteToken {
   @@map("invite_tokens")
 }
 
-// For rate limiting course lookups
+// For caching course lookups
 model CourseLookupCache {
   id            String   @id @default(cuid())
   courseCode    String
@@ -143,4 +143,16 @@ model CourseLookupCache {
 
   @@unique([courseCode, termName])
   @@map("course_lookup_cache")
+}
+
+// For rate limiting API requests (serverless-compatible)
+model RateLimit {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String
+  count     Int      @default(1)
+  windowStart DateTime @default(now())
+
+  @@unique([userId, endpoint])
+  @@map("rate_limits")
 }

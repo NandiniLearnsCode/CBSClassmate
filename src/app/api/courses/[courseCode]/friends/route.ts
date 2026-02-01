@@ -51,7 +51,7 @@ export async function GET(
     })
 
     // Extract friend IDs
-    const friendIds = friendships.map((f) =>
+    const friendIds = friendships.map((f: { requesterId: string; receiverId: string }) =>
       f.requesterId === currentUser.id ? f.receiverId : f.requesterId
     )
 
@@ -66,26 +66,21 @@ export async function GET(
     }
 
     // Build enrollment query
-    const enrollmentQuery: Parameters<typeof prisma.enrollment.findMany>[0] = {
+    const enrollments = await prisma.enrollment.findMany({
       where: {
         courseId: course.id,
         userId: { in: friendIds },
         visibility: 'FRIENDS', // Only get enrollments shared with friends
+        ...(termId && { termId }),
       },
       include: {
         user: { select: { id: true, name: true, email: true } },
         section: { select: { sectionCode: true } },
       },
-    }
-
-    if (termId) {
-      enrollmentQuery.where!.termId = termId
-    }
-
-    const enrollments = await prisma.enrollment.findMany(enrollmentQuery)
+    })
 
     // Format response
-    const classmates = enrollments.map((enrollment) => ({
+    const classmates = enrollments.map((enrollment: { user: { id: string; name: string | null; email: string }; section: { sectionCode: string } | null }) => ({
       id: enrollment.user.id,
       name: enrollment.user.name,
       email: enrollment.user.email,

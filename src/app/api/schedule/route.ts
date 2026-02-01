@@ -23,21 +23,18 @@ export async function GET(request: NextRequest) {
     }
 
     // Build query
-    const query: Parameters<typeof prisma.enrollment.findMany>[0] = {
-      where: { userId: user.id },
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        userId: user.id,
+        ...(termId && { termId }),
+      },
       include: {
         course: true,
         section: true,
         term: true,
       },
       orderBy: { createdAt: 'desc' },
-    }
-
-    if (termId) {
-      query.where!.termId = termId
-    }
-
-    const enrollments = await prisma.enrollment.findMany(query)
+    })
 
     return NextResponse.json({ enrollments })
   } catch (error) {

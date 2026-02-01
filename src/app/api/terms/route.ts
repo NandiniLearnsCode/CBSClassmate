@@ -16,7 +16,7 @@ export async function GET() {
     })
 
     // Ensure default term exists
-    if (!terms.find((t) => t.name === DEFAULT_TERM)) {
+    if (!terms.find((t: { name: string }) => t.name === DEFAULT_TERM)) {
       const newTerm = await prisma.term.create({
         data: { name: DEFAULT_TERM },
       })

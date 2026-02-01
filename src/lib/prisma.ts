@@ -6,4 +6,6 @@ const globalForPrisma = globalThis as unknown as {
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient()
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+// Cache the Prisma client in all environments to prevent connection pool exhaustion
+// This is especially critical for serverless environments like Vercel
+globalForPrisma.prisma = prisma

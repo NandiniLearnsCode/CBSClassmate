@@ -4,26 +4,62 @@ import { prisma } from '@/lib/prisma'
 import { fetchCourseData, validateCourseCode } from '@/lib/course-parser'
 import { COURSE_CACHE_TTL_MS, DEFAULT_TERM, CBS_CATALOGUE_BASE_URL } from '@/lib/constants'
 
-// Simple in-memory rate limiting
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>()
+const RATE_LIMIT_WINDOW_MS = 60 * 1000 // 1 minute window
+const RATE_LIMIT_MAX_REQUESTS = 10
+const ENDPOINT_NAME = 'course_lookup'
 
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now()
-  const windowMs = 60 * 1000 // 1 minute window
-  const maxRequests = 10
+async function checkRateLimit(userId: string): Promise<boolean> {
+  const now = new Date()
+  const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS)
 
-  const userLimit = rateLimitMap.get(userId)
+  const rateLimit = await prisma.rateLimit.findUnique({
+    where: {
+      userId_endpoint: {
+        userId,
+        endpoint: ENDPOINT_NAME,
+      },
+    },
+  })
 
-  if (!userLimit || now > userLimit.resetTime) {
-    rateLimitMap.set(userId, { count: 1, resetTime: now + windowMs })
+  if (!rateLimit || rateLimit.windowStart < windowStart) {
+    // Reset window
+    await prisma.rateLimit.upsert({
+      where: {
+        userId_endpoint: {
+          userId,
+          endpoint: ENDPOINT_NAME,
+        },
+      },
+      update: {
+        count: 1,
+        windowStart: now,
+      },
+      create: {
+        userId,
+        endpoint: ENDPOINT_NAME,
+        count: 1,
+        windowStart: now,
+      },
+    })
     return true
   }
 
-  if (userLimit.count >= maxRequests) {
+  if (rateLimit.count >= RATE_LIMIT_MAX_REQUESTS) {
     return false
   }
 
-  userLimit.count++
+  await prisma.rateLimit.update({
+    where: {
+      userId_endpoint: {
+        userId,
+        endpoint: ENDPOINT_NAME,
+      },
+    },
+    data: {
+      count: rateLimit.count + 1,
+    },
+  })
+
   return true
 }
 
@@ -61,7 +97,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    if (!checkRateLimit(user.id)) {
+    if (!(await checkRateLimit(user.id))) {
       return NextResponse.json({
         error: 'Too many requests. Please wait a moment before trying again.'
       }, { status: 429 })

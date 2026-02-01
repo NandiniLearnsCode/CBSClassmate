@@ -52,37 +52,35 @@ export async function GET(
     }
 
     // Get my enrollments
-    const myEnrollmentQuery: Parameters<typeof prisma.enrollment.findMany>[0] = {
-      where: { userId: currentUser.id },
+    const myEnrollments = await prisma.enrollment.findMany({
+      where: {
+        userId: currentUser.id,
+        ...(termId && { termId }),
+      },
       include: {
         course: true,
         section: true,
       },
-    }
-    if (termId) myEnrollmentQuery.where!.termId = termId
-
-    const myEnrollments = await prisma.enrollment.findMany(myEnrollmentQuery)
+    })
 
     // Get friend's visible enrollments
-    const friendEnrollmentQuery: Parameters<typeof prisma.enrollment.findMany>[0] = {
+    const friendEnrollments = await prisma.enrollment.findMany({
       where: {
         userId: friend.id,
         visibility: 'FRIENDS',
+        ...(termId && { termId }),
       },
       include: {
         course: true,
         section: true,
       },
-    }
-    if (termId) friendEnrollmentQuery.where!.termId = termId
-
-    const friendEnrollments = await prisma.enrollment.findMany(friendEnrollmentQuery)
+    })
 
     // Find shared classes
     const sharedClasses = []
     for (const myEnrollment of myEnrollments) {
       const friendEnrollment = friendEnrollments.find(
-        (fe) => fe.courseId === myEnrollment.courseId
+        (fe: { courseId: string }) => fe.courseId === myEnrollment.courseId
       )
       if (friendEnrollment) {
         sharedClasses.push({
