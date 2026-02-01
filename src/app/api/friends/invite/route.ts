@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerUser } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
-import { validateCBSEmail, generateInviteToken } from '@/lib/utils'
+import { validateEmail, generateInviteToken } from '@/lib/utils'
 
 // POST /api/friends/invite - Send a friend request
 export async function POST(request: NextRequest) {
@@ -18,8 +18,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
     }
 
-    // Validate CBS email
-    const validation = validateCBSEmail(email)
+    // Validate email format
+    const validation = validateEmail(email)
     if (!validation.valid) {
       return NextResponse.json({ error: validation.error }, { status: 400 })
     }

@@ -1,18 +1,11 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { ALLOWED_EMAIL_DOMAIN } from './constants'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function isValidCBSEmail(email: string): boolean {
-  if (!email) return false
-  const normalizedEmail = email.toLowerCase().trim()
-  return normalizedEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)
-}
-
-export function validateCBSEmail(email: string): { valid: boolean; error?: string } {
+export function validateEmail(email: string): { valid: boolean; error?: string } {
   if (!email) {
     return { valid: false, error: 'Email is required' }
   }
@@ -23,13 +16,6 @@ export function validateCBSEmail(email: string): { valid: boolean; error?: strin
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(normalizedEmail)) {
     return { valid: false, error: 'Please enter a valid email address' }
-  }
-
-  if (!normalizedEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
-    return {
-      valid: false,
-      error: `Only @${ALLOWED_EMAIL_DOMAIN} email addresses are allowed. This app is exclusively for CBS students.`
-    }
   }
 
   return { valid: true }

@@ -54,16 +54,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl)
   }
 
-  // Domain check - enforce @gsb.columbia.edu
-  const email = user.email
-  if (email && !email.endsWith('@gsb.columbia.edu')) {
-    // Sign out unauthorized user
-    await supabase.auth.signOut()
-    const redirectUrl = new URL('/login', request.url)
-    redirectUrl.searchParams.set('error', 'unauthorized_domain')
-    return NextResponse.redirect(redirectUrl)
-  }
-
   // Redirect root to schedule page
   if (pathname === '/') {
     return NextResponse.redirect(new URL('/schedule', request.url))

@@ -1,27 +1,20 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { validateCBSEmail } from '@/lib/utils'
-import { ALLOWED_EMAIL_DOMAIN } from '@/lib/constants'
+import { validateEmail } from '@/lib/utils'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   useEffect(() => {
     const error = searchParams.get('error')
-    if (error === 'unauthorized_domain') {
-      setMessage({
-        type: 'error',
-        text: `Only @${ALLOWED_EMAIL_DOMAIN} email addresses are allowed. This app is exclusively for CBS students.`
-      })
-    } else if (error === 'auth_failed') {
+    if (error === 'auth_failed') {
       setMessage({ type: 'error', text: 'Authentication failed. Please try again.' })
     }
   }, [searchParams])
@@ -30,8 +23,8 @@ export default function LoginPage() {
     e.preventDefault()
     setMessage(null)
 
-    // Validate email domain
-    const validation = validateCBSEmail(email)
+    // Validate email format
+    const validation = validateEmail(email)
     if (!validation.valid) {
       setMessage({ type: 'error', text: validation.error! })
       return
@@ -82,20 +75,17 @@ export default function LoginPage() {
       <form onSubmit={handleLogin} className="space-y-4">
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-            CBS Email Address
+            Email Address
           </label>
           <input
             id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={`your.name@${ALLOWED_EMAIL_DOMAIN}`}
+            placeholder="your.email@example.com"
             className="input-field"
             required
           />
-          <p className="text-xs text-gray-500 mt-1">
-            Only @{ALLOWED_EMAIL_DOMAIN} emails are allowed
-          </p>
         </div>
 
         <button

@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { UserPlus, Check, X, Copy, ExternalLink, Users, Mail, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ALLOWED_EMAIL_DOMAIN } from '@/lib/constants'
 import Link from 'next/link'
 
 interface Friend {
@@ -343,19 +342,16 @@ function InviteModal({
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Friend&apos;s CBS Email
+                  Friend&apos;s Email
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={`friend@${ALLOWED_EMAIL_DOMAIN}`}
+                  placeholder="friend@example.com"
                   className="input-field"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  Only @{ALLOWED_EMAIL_DOMAIN} emails are allowed
-                </p>
               </div>
 
               <button type="submit" disabled={loading} className="btn-primary w-full">

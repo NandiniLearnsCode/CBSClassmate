@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { validateCBSEmail } from '@/lib/utils'
-import { ALLOWED_EMAIL_DOMAIN } from '@/lib/constants'
+import { validateEmail } from '@/lib/utils'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -16,8 +15,8 @@ export default function SignupPage() {
     e.preventDefault()
     setMessage(null)
 
-    // Validate email domain
-    const validation = validateCBSEmail(email)
+    // Validate email format
+    const validation = validateEmail(email)
     if (!validation.valid) {
       setMessage({ type: 'error', text: validation.error! })
       return
@@ -85,20 +84,17 @@ export default function SignupPage() {
 
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-            CBS Email Address
+            Email Address
           </label>
           <input
             id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={`your.name@${ALLOWED_EMAIL_DOMAIN}`}
+            placeholder="your.email@example.com"
             className="input-field"
             required
           />
-          <p className="text-xs text-gray-500 mt-1">
-            Only @{ALLOWED_EMAIL_DOMAIN} emails are allowed
-          </p>
         </div>
 
         <button

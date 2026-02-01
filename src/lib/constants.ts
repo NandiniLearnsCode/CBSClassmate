@@ -1,6 +1,3 @@
-// Domain restriction for CBS emails
-export const ALLOWED_EMAIL_DOMAIN = 'gsb.columbia.edu'
-
 // Default term
 export const DEFAULT_TERM = 'Spring 2026'
 

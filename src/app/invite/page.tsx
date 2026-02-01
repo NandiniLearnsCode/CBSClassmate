@@ -121,7 +121,6 @@ export default function InvitePage() {
 
         <p className="text-xs text-gray-500 mt-6">
           CBS Classmates helps you see which classes your friends are taking.
-          Only @gsb.columbia.edu emails are allowed.
         </p>
       </div>
     </div>

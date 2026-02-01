@@ -3,7 +3,6 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { ALLOWED_EMAIL_DOMAIN } from '@/lib/constants'
 import type { CookieToSet } from '@/lib/types'
 
 export async function GET(request: NextRequest) {
@@ -45,14 +44,6 @@ export async function GET(request: NextRequest) {
 
     if (session?.user?.email) {
       const email = session.user.email.toLowerCase()
-
-      // Domain enforcement
-      if (!email.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
-        await supabase.auth.signOut()
-        return NextResponse.redirect(
-          new URL('/login?error=unauthorized_domain', requestUrl.origin)
-        )
-      }
 
       // Create or update user in database
       try {
